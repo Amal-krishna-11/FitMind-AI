@@ -20,7 +20,9 @@ allowed_origins = [
     "https://fit-mind-ai-xi.vercel.app",
 ]
 if os.getenv("FRONTEND_URL"):
-    allowed_origins.append(os.getenv("FRONTEND_URL").rstrip("/"))
+    frontend_url = os.getenv("FRONTEND_URL").strip().rstrip("/")
+    if frontend_url and frontend_url not in allowed_origins:
+        allowed_origins.append(frontend_url)
 
 app.add_middleware(
     CORSMiddleware,
@@ -29,6 +31,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
 client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
 JWT_SECRET = os.getenv("JWT_SECRET", "fitmind-super-secret-jwt-key-2026")
 DB_PATH = os.path.join(os.path.dirname(__file__), "fitmind.db")
@@ -254,7 +257,7 @@ def generate_plan(user: UserAssessment):
 
     try:
         response = client.models.generate_content(
-            model="gemini-3.5-flash-lite",
+            model="gemini-2.5-flash",
             contents=prompt,
             config=types.GenerateContentConfig(
                 response_mime_type="application/json",
@@ -276,7 +279,7 @@ def fitness_chat(req: ChatRequest):
     )
     try:
         response = client.models.generate_content(
-            model="gemini-3.5-flash-lite",
+            model="gemini-2.5-flash",
             contents=f"{system_prompt}\n\nUser Question: {req.message}",
         )
         return {"reply": response.text}
