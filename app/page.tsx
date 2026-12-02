@@ -33,6 +33,7 @@ export default function Home() {
   const [plan, setPlan] = useState<GeneratedFitnessPlan>(() =>
     generateLocalAIPlan(defaultUser)
   );
+  const [planSource, setPlanSource] = useState<"default" | "ai" | "fallback">("default");
   const [isGenerating, setIsGenerating] = useState(false);
 
   const [authUser, setAuthUser] = useState<{ name: string; email: string } | null>(null);
@@ -103,11 +104,14 @@ export default function Home() {
       if (res.ok) {
         const aiPlan: GeneratedFitnessPlan = await res.json();
         setPlan(aiPlan);
+        setPlanSource("ai");
       } else {
         setPlan(generateLocalAIPlan(data));
+        setPlanSource("fallback");
       }
     } catch {
       setPlan(generateLocalAIPlan(data));
+      setPlanSource("fallback");
     } finally {
       setIsGenerating(false);
       document.getElementById("workouts")?.scrollIntoView({ behavior: "smooth" });
@@ -142,7 +146,7 @@ export default function Home() {
           <div className="mt-4 h-1 w-16 bg-yellow-500" />
 
           <p className="mt-6 max-w-xl text-base text-gray-300 md:text-lg">
-            AI-powered 6-day workouts, precision nutrition, and recovery yoga
+            AI-powered custom workouts, precision nutrition, and recovery yoga
             calibrated specifically for your physique and performance goals.
           </p>
 
@@ -239,12 +243,29 @@ export default function Home() {
       <AssessmentForm onGenerate={handleGenerate} isGenerating={isGenerating} />
 
       {/* SAVE PROTOCOL ACTION BAR */}
-      <div className="mx-auto mt-8 flex max-w-6xl items-center justify-between rounded-xl border border-yellow-500/25 bg-zinc-950 px-6 py-4">
+      <div className="mx-auto mt-8 flex max-w-6xl flex-wrap items-center justify-between gap-4 rounded-xl border border-yellow-500/25 bg-zinc-950 px-6 py-4">
         <div>
-          <p className="text-sm font-bold text-white">
-            Current Active Protocol: {plan.workouts.length}-Day Split ({plan.calories} kcal / {plan.proteinGrams}g protein)
-          </p>
-          {saveStatus && <p className="text-xs text-yellow-500">{saveStatus}</p>}
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-sm font-bold text-white">
+              Current Active Protocol: {plan.workouts.length}-Day Split ({userProfile.level.toUpperCase()}) • {plan.calories} kcal / {plan.proteinGrams}g protein
+            </p>
+            <span
+              className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase ${
+                planSource === "ai"
+                  ? "bg-emerald-500/20 text-emerald-400"
+                  : planSource === "fallback"
+                  ? "bg-amber-500/20 text-amber-400"
+                  : "bg-zinc-800 text-gray-400"
+              }`}
+            >
+              {planSource === "ai"
+                ? "Live Gemini AI"
+                : planSource === "fallback"
+                ? "Offline Fallback"
+                : "Sample Plan"}
+            </span>
+          </div>
+          {saveStatus && <p className="mt-1 text-xs text-yellow-500">{saveStatus}</p>}
         </div>
         <button
           onClick={handleSaveProtocol}
@@ -283,6 +304,7 @@ export default function Home() {
         onLoadSavedPlan={(loadedAssessment, loadedPlan) => {
           setUserProfile(loadedAssessment);
           setPlan(loadedPlan);
+          setPlanSource("ai");
         }}
       />
       <Footer />

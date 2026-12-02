@@ -237,6 +237,14 @@ def list_plans(authorization: str | None = Header(default=None)):
 
 @app.post("/api/generate-plan", response_model=GeneratedFitnessPlan)
 def generate_plan(user: UserAssessment):
+    target_days = min(max(user.daysPerWeek, 1), 7)
+
+    level_guidance = {
+        "beginner": "Focus on foundational compound movements, machine/bodyweight stability, 3 sets per exercise, 10-15 reps, and 60-90s rest.",
+        "intermediate": "Use progressive overload with compound + isolation exercises, 3-4 sets per exercise, 8-12 reps, and 60-90s rest.",
+        "advanced": "Program high-volume intensity techniques, heavy compounds + targeted hypertrophy work, 4-5 sets per exercise, 6-12 reps, and structured rest periods.",
+    }.get(user.level.lower(), "Calibrate volume, intensity, and exercise complexity strictly to their experience level.")
+
     prompt = f"""
     You are an elite strength & conditioning coach, sports nutritionist, and yoga therapist.
     Create a personalized fitness plan for:
@@ -244,15 +252,15 @@ def generate_plan(user: UserAssessment):
     - Weight: {user.weightKg} kg
     - Height: {user.heightCm} cm
     - Goal: {user.goal}
-    - Experience Level: {user.level}
-    - Training Frequency: {user.daysPerWeek} days/week
+    - Experience Level: {user.level} ({level_guidance})
+    - Training Frequency: {target_days} days/week
     - Diet Preference: {user.dietPreference} (include practical Indian and global high-protein meal options)
 
-    Provide:
-    1. Exact daily calorie and protein targets.
-    2. A {min(user.daysPerWeek, 7)}-day structured workout split with sets, reps, and rest times.
-    3. 4 daily meals (Breakfast, Lunch, Pre-Workout, Dinner) matching their diet preference and macros.
-    4. 4 targeted recovery yoga poses with Sanskrit names, hold durations, and physiological benefits.
+    Strict Requirements:
+    1. Exact daily calorie and protein targets calibrated for {user.goal}.
+    2. Return EXACTLY {target_days} workout days in the `workouts` array (labeled "Day 1" through "Day {target_days}"), never fewer and never more, with 4-6 exercises per day tailored strictly to a {user.level} trainee.
+    3. Return 4 daily meals (Breakfast, Lunch, Pre-Workout, Dinner) matching their diet preference and macros.
+    4. Return 4 targeted recovery yoga poses with Sanskrit names, hold durations, and physiological benefits.
     """
 
     try:
