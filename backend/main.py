@@ -15,14 +15,20 @@ load_dotenv()
 
 app = FastAPI(title="FitMind AI Backend")
 
+allowed_origins = [
+    "http://localhost:3000",
+    "https://fit-mind-ai-xi.vercel.app",
+]
+if os.getenv("FRONTEND_URL"):
+    allowed_origins.append(os.getenv("FRONTEND_URL").rstrip("/"))
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000"],
+    allow_origins=allowed_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
 client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
 JWT_SECRET = os.getenv("JWT_SECRET", "fitmind-super-secret-jwt-key-2026")
 DB_PATH = os.path.join(os.path.dirname(__file__), "fitmind.db")
